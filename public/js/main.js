@@ -36,7 +36,7 @@ window.addEventListener('resize', () => {
 
 // World and game objects
 
-createStadium(scene);
+const stadium = createStadium(scene);
 
 const machine = new PitchingMachine(scene);
 const avatar = new Avatar(scene);
@@ -51,6 +51,10 @@ const game = new Game({
   machine,
   sounds,
   announce: (text, durationMs) => banner.show(text, durationMs),
+   onOutcome: (outcome) => {
+    sounds.playOutcome(outcome);
+    stadium.react(outcome);
+  },
 });
 
 // Input
@@ -108,6 +112,7 @@ function frame() {
   game.update(dt);
   machine.update(dt);
   cameraRig.update(dt, game.followTarget);
+  stadium.update(dt, game.stats);
 
   hud.render({
     phoneConnected: phone.isConnected(now),

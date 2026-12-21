@@ -8,6 +8,7 @@ import {
   SCORING,
   STRIKE_ZONE,
   SWING,
+  OUTCOME,
 } from './config.js';
 
 const Phase = Object.freeze({
@@ -44,6 +45,7 @@ export class Game {
   #machine;
   #sounds;
   #announce;
+  #onOutcome;
 
   #phase = Phase.Idle;
   #countdown = PITCHING.firstPitchDelay;
@@ -63,12 +65,13 @@ export class Game {
    * @param {import('./sound-bank.js').SoundBank} options.sounds
    * @param {(text: string, durationMs?: number) => void} options.announce
    */
-  constructor({ ball, machine, sounds, announce }) {
+  constructor({ ball, machine, sounds, announce, onOutcome }) {
     this.#ball = ball;
     this.#machine = machine;
     this.#sounds = sounds;
     this.#announce = announce;
     this.#pitch = this.#rollPitch();
+    this.#onOutcome = onOutcome;
   }
 
   /** The point the camera should watch, or null when the ball is not in play. */
@@ -178,7 +181,9 @@ export class Game {
     if (this.#ball.position.z <= PITCHING.passedPlateZ) return;
 
     if (!this.#swungAtPitch) {
-      this.#announce(this.#isStrike(this.#pitch) ? 'Strike' : 'Ball');
+      const strike = this.#isStrike(this.#pitch);
+      this.#announce(strike ? 'Strike' : 'Ball');
+      this.#onOutcome(strike ? OUTCOME.STRIKE : OUTCOME.BALL);
     }
     this.#beginSettling(SCORING.missedSettleSeconds);
   }
@@ -271,17 +276,20 @@ export class Game {
 
     stats.lastDistance = distance;
 
-    let label;
+    let label; let outcome;
     if (!fair) {
       label = 'Foul ball';
+      outcome = OUTCOME.FOUL;
       stats.fouls += 1;
     } else {
+      outcome = OUTCOME.HIT;
       stats.hits += 1;
       stats.streak += 1;
       stats.bestDistance = Math.max(stats.bestDistance, distance);
 
       if (this.#play.homeRun) {
         label = 'Home run!';
+        outcome = OUTCOME.HOME_RUN;
         stats.homeRuns += 1;
       } else {
         label = SCORING.bases.find((base) => distance <= base.maxDistance).label;
@@ -289,6 +297,7 @@ export class Game {
     }
 
     this.#announce(`${label}  ${distance.toFixed(0)} m`, 2500);
+    this.#onOutcome(outcome);
   }
 
   #beginSettling(seconds) {

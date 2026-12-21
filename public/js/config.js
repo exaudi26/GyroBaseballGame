@@ -117,3 +117,13 @@ export const POSE_MODEL = Object.freeze({
   modelUrl:
     'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
 });
+
+/** Result of a pitch or swing; drives crowd, scoreboard and audio reactions. */
+export const OUTCOME = Object.freeze({
+  HOME_RUN: 'homeRun',
+  HIT: 'hit',
+  FOUL: 'foul',
+  MISS: 'miss',
+  STRIKE: 'strike',
+  BALL: 'ball',
+});
